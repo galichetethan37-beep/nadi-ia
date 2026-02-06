@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freedom - Le Jeu Soprano (Multijoueur en Ligne)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #titleScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        #titleScreen h1 {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px rgba(255, 215, 0, 0.5); }
+            50% { text-shadow: 0 0 40px rgba(255, 215, 0, 0.8); }
+        }
+
+        #titleScreen p {
+            font-size: 1.2rem;
+            max-width: 600px;
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 0 20px;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(233, 69, 96, 0.6);
+        }
+
+        .btn.secondary {
+            background: linear-gradient(135deg, #4ecca3 0%, #93f9b9 100%);
+            box-shadow: 0 5px 15px rgba(78, 204, 163, 0.4);
+        }
+
+        .btn.secondary:hover {
+            box-shadow: 0 8px 25px rgba(78, 204, 163, 0.6);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #lobbyScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .lobby-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 100%;
+            border: 2px solid #e94560;
+        }
+
+        .input-group {
+            margin: 20px 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 2px solid #4ecca3;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .room-code {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: 10px;
+            margin: 20px 0;
+            letter-spacing: 5px;
+        }
+
+        .players-list {
+            margin: 20px 0;
+        }
+
+        .player-item {
+            background: rgba(78, 204, 163, 0.2);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border-left: 4px solid #4ecca3;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-item.ready {
+            border-left-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        #hud {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e94560;
+            flex-wrap: wrap;
+        }
+
+        #gameCanvas {
+            flex: 1;
+            background: linear-gradient(180deg, #1a1a2e 0%, #0f3460 100%);
+            position: relative;
+        }
+
+        .stat {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px;
+        }
+
+        .stat-value {
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 999;
+            border: 3px solid #e94560;
+            max-width: 500px;
+        }
+
+        #gameOver h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        #gameOver.success h2 {
+            color: #4ecca3;
+        }
+
+        .player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid;
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .player-label {
+            position: absolute;
+            top: -25px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 8px;
+            border-radius: 5px;
+        }
+
+        .soprano {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #4ecca3 0%, #93f9b9 100%);
+            border-radius: 50%;
+            border: 3px solid #16a085;
+            box-shadow: 0 0 20px rgba(78, 204, 163, 0.6);
+        }
+
+        .nadi {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #e94560 0%, #ff0844 100%);
+            border-radius: 10px;
+            border: 3px solid #c23b53;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.8);
+            animation: robotPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes robotPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .obstacle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .city-name {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+            animation: fadeIn 1s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .detection-zone {
+            position: absolute;
+            border: 2px dashed rgba(233, 69, 96, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: detectionPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes detectionPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        #musicControls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 100;
+        }
+
+        #musicControls button {
+            padding: 8px 15px;
+            margin: 5px;
+            background: linear-gradient(135deg, #4ecca3 0%, #93f9b9 100%);
+            border: none;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        #musicControls button:hover {
+            transform: scale(1.05);
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .volume-control input {
+            width: 100px;
+        }
+
+        .leaderboard {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+
+        .leaderboard-item.winner {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid #ffd700;
+        }
+
+        .status-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(78, 204, 163, 0.9);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-weight: bold;
+            z-index: 2000;
+            display: none;
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateX(-50%) translateY(-100%); }
+            to { transform: translateX(-50%) translateY(0); }
+        }
+
+        #countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            z-index: 500;
+            animation: countdownPulse 1s;
+        }
+
+        @keyframes countdownPulse {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .player-colors {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .color-option {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: white;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="statusMessage" class="status-message"></div>
+
+    <div id="gameContainer">
+        <div id="titleScreen">
+            <h1>🎵 FREEDOM 🎵</h1>
+            <p>L'IA NADI a interdit tous les rassemblements publics. Aidez Soprano à atteindre son concert de la liberté ! Jouez en ligne avec vos amis depuis n'importe quel appareil !</p>
+            
+            <div style="display: flex; gap: 20px; flex-direction: column; align-items: center;">
+                <button class="btn" onclick="showLobby('create')">🎮 Créer une partie</button>
+                <button class="btn secondary" onclick="showLobby('join')">🔗 Rejoindre une partie</button>
+                <button class="btn" onclick="startGame('solo')">👤 Mode Solo</button>
+            </div>
+        </div>
+
+        <div id="lobbyScreen">
+            <div class="lobby-container">
+                <h2 id="lobbyTitle" style="text-align: center; margin-bottom: 20px; font-size: 2rem;">Lobby</h2>
+                
+                <div id="createLobby" style="display: none;">
+                    <div class="input-group">
+                        <label>Votre pseudo :</label>
+                        <input type="text" id="hostName" placeholder="Entrez votre pseudo" maxlength="15">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Choisissez votre couleur :</label>
+                        <div class="player-colors" id="hostColorPicker"></div>
+                    </div>
+                    
+                    <button class="btn" onclick="createRoom()">Créer la salle</button>
+                </div>
+
+                <div id="joinLobby" style="display: none;">
+                    <div class="input-group">
+                        <label>Votre pseudo :</label>
+                        <input type="text" id="guestName" placeholder="Entrez votre pseudo" maxlength="15">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Code de la salle :</label>
+                        <input type="text" id="roomCode" placeholder="Entrez le code" maxlength="6" style="text-transform: uppercase;">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Choisissez votre couleur :</label>
+                        <div class="player-colors" id="guestColorPicker"></div>
+                    </div>
+                    
+                    <button class="btn" onclick="joinRoom()">Rejoindre</button>
+                </div>
+
+                <div id="waitingRoom" style="display: none;">
+                    <div class="room-code">
+                        Code : <span id="displayRoomCode"></span>
+                    </div>
+                    
+                    <p style="text-align: center; margin: 20px 0;">Partagez ce code avec vos amis !</p>
+                    
+                    <div class="players-list">
+                        <h3>Joueurs connectés :</h3>
+                        <div id="playersList"></div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button class="btn secondary" id="readyButton" onclick="toggleReady()">Prêt !</button>
+                        <button class="btn" onclick="leaveLobby()">Quitter</button>
+                        <button class="btn" id="startGameButton" onclick="startMultiplayerGame()" style="display: none;">Lancer la partie</button>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="backToMenu()" style="margin-top: 20px;">← Retour</button>
+            </div>
+        </div>
+
+        <div id="hud" style="display: none;">
+            <div class="stat">
+                📍 <span id="currentCity">New York</span>
+            </div>
+            <div class="stat">
+                Niveau: <span class="stat-value" id="level">1</span>
+            </div>
+            <div class="stat">
+                Score: <span class="stat-value" id="myScore">0</span>
+            </div>
+            <div class="stat">
+                ❤️ <span class="stat-value" id="myLives">3</span>
+            </div>
+        </div>
+
+        <div id="gameCanvas"></div>
+
+        <div id="musicControls" style="display: none;">
+            <div style="font-size: 1rem; margin-bottom: 10px;">🎵 Musique</div>
+            <button onclick="toggleMusic()">⏯️ Play/Pause</button>
+            <button onclick="nextTrack()">⏭️ Suivant</button>
+            <div class="volume-control">
+                <span>🔊</span>
+                <input type="range" id="volumeSlider" min="0" max="100" value="50" onchange="changeVolume(this.value)">
+            </div>
+            <div id="currentTrack" style="font-size: 0.8rem; margin-top: 10px;">🎶 Freedom</div>
+        </div>
+
+        <div id="instructions" style="display: none;">
+            Utilisez les flèches ⬆️⬇️⬅️➡️ pour bouger • Rejoignez Soprano 🎤 • Évitez NADI 🤖
+        </div>
+
+        <div id="gameOver">
+            <h2 id="gameOverTitle">Game Over</h2>
+            <p id="gameOverMessage"></p>
+            <div id="leaderboardContainer"></div>
+            <button class="btn" onclick="backToMenu()">Menu Principal</button>
+        </div>
+    </div>
+
+    <script>
+        const cities = [
+            { name: "New York - Statue de la Liberté", level: 1 },
+            { name: "Paris", level: 2 },
+            { name: "Marseille", level: 3 },
+            { name: "Lyon", level: 4 },
+            { name: "Toulouse", level: 5 },
+            { name: "Nice", level: 6 },
+            { name: "Nantes", level: 7 },
+            { name: "Bordeaux", level: 8 },
+            { name: "Lille", level: 9 },
+            { name: "Strasbourg", level: 10 },
+            { name: "Montpellier - Concert Final", level: 11 }
+        ];
+
+        const musicTracks = [
+            { name: "Freedom", file: "/mnt/user-data/uploads/Soprano_-_Freedom__Clip_officiel___music_.mp3" },
+            { name: "Roule", file: "/mnt/user-data/uploads/Soprano_-_Roule__Paroles_.mp3" },
+            { name: "Quoi qu'il arrive ça va aller", file: "/mnt/user-data/uploads/Soprano_-_Quoi_quil_arrive_c_a_va_aller__Lyrics_Video_.mp3" },
+            { name: "Tema Love", file: "/mnt/user-data/uploads/Soprano_-_Tema_Love__Clip_Officiel_.mp3" },
+            { name: "Dingue", file: "/mnt/user-data/uploads/Soprano_-_Dingue__Paroles_.mp3" }
+        ];
+
+        const playerColors = [
+            { name: 'Or', bg: 'linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)', border: '#ff6b6b', shadow: 'rgba(255, 215, 0, 0.6)' },
+            { name: 'Bleu', bg: 'linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%)', border: '#0066cc', shadow: 'rgba(0, 210, 255, 0.6)' },
+            { name: 'Violet', bg: 'linear-gradient(135deg, #a855f7 0%, #c084fc 100%)', border: '#7c3aed', shadow: 'rgba(168, 85, 247, 0.6)' },
+            { name: 'Vert', bg: 'linear-gradient(135deg, #22c55e 0%, #4ade80 100%)', border: '#15803d', shadow: 'rgba(34, 197, 94, 0.6)' },
+            { name: 'Rose', bg: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)', border: '#be185d', shadow: 'rgba(236, 72, 153, 0.6)' },
+            { name: 'Orange', bg: 'linear-gradient(135deg, #f97316 0%, #fb923c 100%)', border: '#c2410c', shadow: 'rgba(249, 115, 22, 0.6)' }
+        ];
+
+        let currentTrackIndex = 0;
+        let audio = null;
+
+        let gameState = {
+            mode: 'solo',
+            roomCode: null,
+            isHost: false,
+            myId: null,
+            myName: '',
+            myColor: 0,
+            ready: false,
+            currentLevel: 0,
+            players: {},
+            soprano: { x: 0, y: 0 },
+            nadis: [],
+            obstacles: [],
+            gameRunning: false,
+            keys: {}
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        let canvasWidth, canvasHeight;
+
+        // Simulation d'un système de rooms (normalement avec WebSocket/Firebase)
+        let roomData = {};
+
+        function updateCanvasSize() {
+            canvasWidth = canvas.offsetWidth;
+            canvasHeight = canvas.offsetHeight;
+        }
+
+        function initMusic() {
+            audio = new Audio(musicTracks[0].file);
+            audio.volume = 0.5;
+            audio.loop = false;
+            audio.addEventListener('ended', () => {
+                nextTrack();
+            });
+        }
+
+        function toggleMusic() {
+            if (!audio) initMusic();
+            
+            if (audio.paused) {
+                audio.play().catch(e => console.log('Erreur lecture audio:', e));
+            } else {
+                audio.pause();
+            }
+        }
+
+        function nextTrack() {
+            if (!audio) initMusic();
+            
+            currentTrackIndex = (currentTrackIndex + 1) % musicTracks.length;
+            audio.src = musicTracks[currentTrackIndex].file;
+            document.getElementById('currentTrack').textContent = '🎶 ' + musicTracks[currentTrackIndex].name;
+            audio.play().catch(e => console.log('Erreur lecture audio:', e));
+        }
+
+        function changeVolume(value) {
+            if (audio) {
+                audio.volume = value / 100;
+            }
+        }
+
+        function generateRoomCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function generatePlayerId() {
+            return 'player_' + Math.random().toString(36).substring(2, 11);
+        }
+
+        function showLobby(type) {
+            document.getElementById('titleScreen').style.display = 'none';
+            document.getElementById('lobbyScreen').style.display = 'flex';
+            
+            if (type === 'create') {
+                document.getElementById('lobbyTitle').textContent = 'Créer une partie';
+                document.getElementById('createLobby').style.display = 'block';
+                document.getElementById('joinLobby').style.display = 'none';
+                renderColorPicker('hostColorPicker');
+            } else {
+                document.getElementById('lobbyTitle').textContent = 'Rejoindre une partie';
+                document.getElementById('createLobby').style.display = 'none';
+                document.getElementById('joinLobby').style.display = 'block';
+                renderColorPicker('guestColorPicker');
+            }
+        }
+
+        function renderColorPicker(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            playerColors.forEach((color, index) => {
+                const colorDiv = document.createElement('div');
+                colorDiv.className = 'color-option' + (index === gameState.myColor ? ' selected' : '');
+                colorDiv.style.background = color.bg;
+                colorDiv.style.border = `3px solid ${color.border}`;
+                colorDiv.onclick = () => selectColor(index, containerId);
+                container.appendChild(colorDiv);
+            });
+        }
+
+        function selectColor(index, containerId) {
+            gameState.myColor = index;
+            renderColorPicker(containerId);
+        }
+
+        function createRoom() {
+            const name = document.getElementById('hostName').value.trim();
+            if (!name) {
+                showStatus('Entrez votre pseudo !');
+                return;
+            }
+            
+            gameState.roomCode = generateRoomCode();
+            gameState.myId = generatePlayerId();
+            gameState.myName = name;
+            gameState.isHost = true;
+            gameState.mode = 'multi';
+            
+            // Initialiser la room
+            roomData[gameState.roomCode] = {
+                players: {
+                    [gameState.myId]: {
+                        name: name,
+                        color: gameState.myColor,
+                        ready: false,
+                        score: 0,
+                        lives: 3,
+                        x: 50,
+                        y: 100
+                    }
+                }
+            };
+            
+            gameState.players = roomData[gameState.roomCode].players;
+            
+            showWaitingRoom();
+        }
+
+        function joinRoom() {
+            const name = document.getElementById('guestName').value.trim();
+            const code = document.getElementById('roomCode').value.trim().toUpperCase();
+            
+            if (!name) {
+                showStatus('Entrez votre pseudo !');
+                return;
+            }
+            
+            if (!code) {
+                showStatus('Entrez le code de la salle !');
+                return;
+            }
+            
+            // Vérifier si la room existe (simulation)
+            if (!roomData[code]) {
+                showStatus('Salle introuvable !');
+                return;
+            }
+            
+            gameState.roomCode = code;
+            gameState.myId = generatePlayerId();
+            gameState.myName = name;
+            gameState.isHost = false;
+            gameState.mode = 'multi';
+            
+            // Rejoindre la room
+            roomData[code].players[gameState.myId] = {
+                name: name,
+                color: gameState.myColor,
+                ready: false,
+                score: 0,
+                lives: 3,
+                x: 50,
+                y: 150
+            };
+            
+            gameState.players = roomData[code].players;
+            
+            showWaitingRoom();
+            showStatus(`${name} a rejoint la partie !`);
+        }
+
+        function showWaitingRoom() {
+            document.getElementById('createLobby').style.display = 'none';
+            document.getElementById('joinLobby').style.display = 'none';
+            document.getElementById('waitingRoom').style.display = 'block';
+            document.getElementById('displayRoomCode').textContent = gameState.roomCode;
+            
+            if (gameState.isHost) {
+                document.getElementById('startGameButton').style.display = 'inline-block';
+            }
+            
+            updatePlayersList();
+        }
+
+        function updatePlayersList() {
+            const listContainer = document.getElementById('playersList');
+            listContainer.innerHTML = '';
+            
+            Object.entries(gameState.players).forEach(([id, player]) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'player-item' + (player.ready ? ' ready' : '');
+                
+                const colorStyle = playerColors[player.color];
+                playerDiv.innerHTML = `
+                    <div style="width: 30px; height: 30px; border-radius: 50%; background: ${colorStyle.bg}; border: 2px solid ${colorStyle.border};"></div>
+                    <div style="flex: 1;">${player.name} ${id === gameState.myId ? '(Vous)' : ''}</div>
+                    <div>${player.ready ? '✅ Prêt' : '⏳ En attente'}</div>
+                `;
+                
+                listContainer.appendChild(playerDiv);
+            });
+        }
+
+        function toggleReady() {
+            gameState.ready = !gameState.ready;
+            gameState.players[gameState.myId].ready = gameState.ready;
+            
+            const btn = document.getElementById('readyButton');
+            btn.textContent = gameState.ready ? 'Annuler' : 'Prêt !';
+            btn.style.background = gameState.ready ? 'linear-gradient(135deg, #e94560 0%, #ff6b6b 100%)' : 'linear-gradient(135deg, #4ecca3 0%, #93f9b9 100%)';
+            
+            updatePlayersList();
+            
+            // Vérifier si tous les joueurs sont prêts
+            const allReady = Object.values(gameState.players).every(p => p.ready);
+            if (allReady && gameState.isHost) {
+                showStatus('Tous les joueurs sont prêts ! Vous pouvez lancer la partie.');
+            }
+        }
+
+        function leaveLobby() {
+            // Supprimer le joueur de la room
+            if (gameState.roomCode && gameState.myId) {
+                delete roomData[gameState.roomCode].players[gameState.myId];
+                
+                // Si c'était l'hôte et qu'il reste des joueurs, transférer
+                if (gameState.isHost && Object.keys(roomData[gameState.roomCode].players).length > 0) {
+                    // Le premier joueur restant devient hôte
+                }
+            }
+            
+            backToMenu();
+        }
+
+        function startMultiplayerGame() {
+            const allReady = Object.values(gameState.players).every(p => p.ready);
+            if (!allReady) {
+                showStatus('Tous les joueurs doivent être prêts !');
+                return;
+            }
+            
+            if (Object.keys(gameState.players).length < 2) {
+                showStatus('Attendez au moins 2 joueurs !');
+                return;
+            }
+            
+            document.getElementById('lobbyScreen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('instructions').style.display = 'block';
+            document.getElementById('musicControls').style.display = 'block';
+            
+            gameState.gameRunning = true;
+            updateCanvasSize();
+            
+            if (!audio) initMusic();
+            audio.play().catch(e => console.log('Cliquez pour activer la musique'));
+            
+            showCountdown(() => {
+                loadLevel();
+                gameLoop();
+            });
+        }
+
+        function startGame(mode) {
+            gameState.mode = mode;
+            gameState.myId = generatePlayerId();
+            gameState.myName = 'Joueur';
+            gameState.myColor = 0;
+            
+            gameState.players = {
+                [gameState.myId]: {
+                    name: 'Joueur',
+                    color: 0,
+                    ready: true,
+                    score: 0,
+                    lives: 3,
+                    x: 50,
+                    y: 100
+                }
+            };
+            
+            document.getElementById('titleScreen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('instructions').style.display = 'block';
+            document.getElementById('musicControls').style.display = 'block';
+            
+            gameState.gameRunning = true;
+            updateCanvasSize();
+            
+            if (!audio) initMusic();
+            audio.play().catch(e => console.log('Cliquez pour activer la musique'));
+            
+            showCountdown(() => {
+                loadLevel();
+                gameLoop();
+            });
+        }
+
+        function showCountdown(callback) {
+            let count = 3;
+            const countdownEl = document.createElement('div');
+            countdownEl.id = 'countdown';
+            canvas.appendChild(countdownEl);
+            
+            function updateCountdown() {
+                if (count > 0) {
+                    countdownEl.textContent = count;
+                    count--;
+                    setTimeout(updateCountdown, 1000);
+                } else {
+                    countdownEl.textContent = 'GO!';
+                    setTimeout(() => {
+                        countdownEl.remove();
+                        callback();
+                    }, 500);
+                }
+            }
+            
+            updateCountdown();
+        }
+
+        function loadLevel() {
+            canvas.innerHTML = '';
+            updateCanvasSize();
+            
+            const currentCity = cities[gameState.currentLevel];
+            document.getElementById('currentCity').textContent = currentCity.name;
+            document.getElementById('level').textContent = currentCity.level;
+            
+            const cityLabel = document.createElement('div');
+            cityLabel.className = 'city-name';
+            cityLabel.textContent = currentCity.name;
+            canvas.appendChild(cityLabel);
+            setTimeout(() => cityLabel.remove(), 3000);
+
+            // Position de Soprano
+            gameState.soprano = { 
+                x: canvasWidth - 100, 
+                y: Math.random() * (canvasHeight - 100) + 50 
+            };
+
+            // Créer les robots NADI
+            gameState.nadis = [];
+            const nadiCount = Math.min(2 + gameState.currentLevel, 8);
+            for (let i = 0; i < nadiCount; i++) {
+                gameState.nadis.push({
+                    x: Math.random() * (canvasWidth - 200) + 100,
+                    y: Math.random() * (canvasHeight - 100) + 50,
+                    vx: (Math.random() - 0.5) * 3,
+                    vy: (Math.random() - 0.5) * 3,
+                    detectionRadius: 100 + gameState.currentLevel * 10
+                });
+            }
+
+            // Créer les obstacles
+            gameState.obstacles = [];
+            const obstacleCount = Math.min(3 + gameState.currentLevel, 10);
+            for (let i = 0; i < obstacleCount; i++) {
+                gameState.obstacles.push({
+                    x: Math.random() * (canvasWidth - 200) + 100,
+                    y: Math.random() * (canvasHeight - 100) + 50,
+                    width: 40 + Math.random() * 60,
+                    height: 40 + Math.random() * 60
+                });
+            }
+
+            renderGame();
+        }
+
+        function renderGame() {
+            const oldElements = canvas.querySelectorAll('.player, .soprano, .nadi, .obstacle, .detection-zone');
+            oldElements.forEach(el => el.remove());
+
+            // Render tous les joueurs
+            Object.entries(gameState.players).forEach(([id, player]) => {
+                if (player.lives <= 0) return;
+                
+                const playerEl = document.createElement('div');
+                playerEl.className = 'player';
+                const colorStyle = playerColors[player.color];
+                playerEl.style.background = colorStyle.bg;
+                playerEl.style.borderColor = colorStyle.border;
+                playerEl.style.boxShadow = `0 0 20px ${colorStyle.shadow}`;
+                playerEl.innerHTML = `😎<div class="player-label">${player.name}</div>`;
+                playerEl.style.left = player.x + 'px';
+                playerEl.style.top = player.y + 'px';
+                canvas.appendChild(playerEl);
+            });
+
+            // Soprano
+            const sopranoEl = document.createElement('div');
+            sopranoEl.className = 'soprano';
+            sopranoEl.innerHTML = '🎤';
+            sopranoEl.style.left = gameState.soprano.x + 'px';
+            sopranoEl.style.top = gameState.soprano.y + 'px';
+            canvas.appendChild(sopranoEl);
+
+            // Robots NADI
+            gameState.nadis.forEach(nadi => {
+                const nadiEl = document.createElement('div');
+                nadiEl.className = 'nadi';
+                nadiEl.innerHTML = '🤖';
+                nadiEl.style.left = nadi.x + 'px';
+                nadiEl.style.top = nadi.y + 'px';
+                canvas.appendChild(nadiEl);
+
+                const detectionZone = document.createElement('div');
+                detectionZone.className = 'detection-zone';
+                detectionZone.style.left = (nadi.x - nadi.detectionRadius + 25) + 'px';
+                detectionZone.style.top = (nadi.y - nadi.detectionRadius + 25) + 'px';
+                detectionZone.style.width = (nadi.detectionRadius * 2) + 'px';
+                detectionZone.style.height = (nadi.detectionRadius * 2) + 'px';
+                canvas.appendChild(detectionZone);
+            });
+
+            // Obstacles
+            gameState.obstacles.forEach(obs => {
+                const obsEl = document.createElement('div');
+                obsEl.className = 'obstacle';
+                obsEl.style.left = obs.x + 'px';
+                obsEl.style.top = obs.y + 'px';
+                obsEl.style.width = obs.width + 'px';
+                obsEl.style.height = obs.height + 'px';
+                canvas.appendChild(obsEl);
+            });
+        }
+
+        function gameLoop() {
+            if (!gameState.gameRunning) return;
+            updateGame();
+            renderGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateGame() {
+            const speed = 5;
+            const myPlayer = gameState.players[gameState.myId];
+            
+            if (!myPlayer || myPlayer.lives <= 0) return;
+
+            let newX = myPlayer.x;
+            let newY = myPlayer.y;
+
+            if (gameState.keys['ArrowUp']) newY -= speed;
+            if (gameState.keys['ArrowDown']) newY += speed;
+            if (gameState.keys['ArrowLeft']) newX -= speed;
+            if (gameState.keys['ArrowRight']) newX += speed;
+
+            newX = Math.max(0, Math.min(canvasWidth - 40, newX));
+            newY = Math.max(0, Math.min(canvasHeight - 40, newY));
+
+            if (canMove(newX, newY)) {
+                myPlayer.x = newX;
+                myPlayer.y = newY;
+            }
+
+            // Mouvement des NADI
+            gameState.nadis.forEach(nadi => {
+                nadi.x += nadi.vx;
+                nadi.y += nadi.vy;
+
+                if (nadi.x < 0 || nadi.x > canvasWidth - 50) nadi.vx *= -1;
+                if (nadi.y < 0 || nadi.y > canvasHeight - 50) nadi.vy *= -1;
+
+                // Trouver le joueur le plus proche
+                let closestPlayer = null;
+                let minDist = Infinity;
+                
+                Object.values(gameState.players).forEach(player => {
+                    if (player.lives <= 0) return;
+                    const dist = Math.hypot(nadi.x - player.x, nadi.y - player.y);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closestPlayer = player;
+                    }
+                });
+
+                if (closestPlayer && minDist < nadi.detectionRadius) {
+                    const angle = Math.atan2(closestPlayer.y - nadi.y, closestPlayer.x - nadi.x);
+                    nadi.vx = Math.cos(angle) * 2.5;
+                    nadi.vy = Math.sin(angle) * 2.5;
+                }
+            });
+
+            // Vérifier collisions
+            for (let nadi of gameState.nadis) {
+                if (Math.hypot(nadi.x - myPlayer.x, nadi.y - myPlayer.y) < 45) {
+                    loseLife();
+                }
+            }
+
+            // Vérifier si on atteint Soprano
+            if (Math.hypot(gameState.soprano.x - myPlayer.x, gameState.soprano.y - myPlayer.y) < 50) {
+                levelComplete();
+                return;
+            }
+
+            // Mettre à jour le score
+            myPlayer.score += 1;
+            document.getElementById('myScore').textContent = myPlayer.score;
+        }
+
+        function canMove(x, y) {
+            for (let obs of gameState.obstacles) {
+                if (checkCollision(x, y, 40, 40, obs.x, obs.y, obs.width, obs.height)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function checkCollision(x1, y1, w1, h1, x2, y2, w2, h2) {
+            return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+        }
+
+        function loseLife() {
+            const myPlayer = gameState.players[gameState.myId];
+            myPlayer.lives--;
+            document.getElementById('myLives').textContent = myPlayer.lives;
+            
+            if (myPlayer.lives <= 0) {
+                // Vérifier si tous les joueurs sont morts
+                const allDead = Object.values(gameState.players).every(p => p.lives <= 0);
+                if (allDead) {
+                    endGame(false);
+                } else {
+                    showStatus('Vous êtes éliminé ! Les autres joueurs continuent...');
+                }
+            } else {
+                myPlayer.x = 50;
+                myPlayer.y = 100;
+            }
+        }
+
+        function levelComplete() {
+            const myPlayer = gameState.players[gameState.myId];
+            myPlayer.score += 1000;
+            gameState.currentLevel++;
+
+            if (gameState.currentLevel >= cities.length) {
+                endGame(true);
+            } else {
+                loadLevel();
+            }
+        }
+
+        function endGame(won) {
+            gameState.gameRunning = false;
+            const gameOverDiv = document.getElementById('gameOver');
+            const title = document.getElementById('gameOverTitle');
+            const message = document.getElementById('gameOverMessage');
+            const leaderboard = document.getElementById('leaderboardContainer');
+            
+            // Créer le classement
+            const sortedPlayers = Object.entries(gameState.players)
+                .map(([id, player]) => ({ id, ...player }))
+                .sort((a, b) => b.score - a.score);
+            
+            let leaderboardHTML = '<div class="leaderboard"><h3>Classement Final</h3>';
+            sortedPlayers.forEach((player, index) => {
+                const isWinner = index === 0;
+                const isMe = player.id === gameState.myId;
+                leaderboardHTML += `
+                    <div class="leaderboard-item ${isWinner ? 'winner' : ''}">
+                        <span>${index + 1}. ${player.name} ${isMe ? '(Vous)' : ''}</span>
+                        <span>${player.score} points</span>
+                    </div>
+                `;
+            });
+            leaderboardHTML += '</div>';
+            leaderboard.innerHTML = leaderboardHTML;
+
+            if (won) {
+                const winner = sortedPlayers[0];
+                const isMe = winner.id === gameState.myId;
+                title.textContent = '🎉 CONCERT RÉUSSI ! 🎉';
+                message.textContent = isMe 
+                    ? 'Vous avez accompagné Soprano jusqu\'au concert final ! La liberté triomphe !'
+                    : `${winner.name} a accompagné Soprano jusqu\'au concert final !`;
+                gameOverDiv.className = 'success';
+            } else {
+                title.textContent = '🤖 PARTIE TERMINÉE 🤖';
+                message.textContent = 'NADI a eu raison de vous... Mais la résistance continue !';
+                gameOverDiv.className = '';
+            }
+
+            gameOverDiv.style.display = 'block';
+        }
+
+        function showStatus(message) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function backToMenu() {
+            location.reload();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            gameState.keys[e.key] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            gameState.keys[e.key] = false;
+        });
+
+        window.addEventListener('resize', () => {
+            if (gameState.gameRunning) {
+                updateCanvasSize();
+            }
+        });
+    </script>
+</body>
+</html>
